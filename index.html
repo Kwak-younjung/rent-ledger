@@ -305,7 +305,8 @@ function expTag(u){
 }
 function payState(u,mo){
   const p=S.p[`${u.id}_${ym(mo)}`];if(p)return ['ok','입금 완료'];
-  const due=new Date(mo.getFullYear(),mo.getMonth(),Math.min(num(u.day)||1,28));
+  if(!num(u.day))return ['','납부일 미입력'];
+  const due=new Date(mo.getFullYear(),mo.getMonth(),Math.min(num(u.day),28));
   const late=today()>due;
   return late?['red',`연체 ${Math.round((today()-due)/864e5)}일`]:['','예정'];
 }
