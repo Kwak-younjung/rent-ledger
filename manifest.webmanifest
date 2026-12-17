@@ -1,0 +1,16 @@
+{
+  "name": "임대관리 장부",
+  "short_name": "임대장부",
+  "description": "고시원·주택·빌라·상가 임대인을 위한 월세·만기 관리",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e7e4df",
+  "theme_color": "#141210",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

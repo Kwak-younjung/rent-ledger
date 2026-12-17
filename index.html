@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>임대관리 장부</title>
+<meta name="theme-color" content="#141210">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="임대장부">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#f1ede7);--mute:light-dark(#6b655d,#a59d92);--line:light-dark(#d4cfc7,#3a3530);--brick:light-dark(#c8371e,#ef5a3c);--ok:light-dark(#2f6b3a,#7fcf8c);--soft:light-dark(#f5f2ed,#2b2723)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.6 "Schibsted Grotesk","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:800}
+button,input,select,textarea{font:inherit;font-size:18px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:7em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:#141210;color:#f1ede7}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding-block:22px 0}
+header h1{font-size:clamp(28px,4.5vw,44px);letter-spacing:-.02em}
+header h1 b{color:#ef5a3c}
+#sync{font-size:13px;color:#a59d92;padding-bottom:6px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:16px}
+nav a{flex:1 0 auto;text-align:center;color:#d8d2c9;text-decoration:none;padding:14px 12px;font-size:18px;border-radius:10px 10px 0 0;font-weight:700}
+nav a.on{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>임대관리 <b>장부</b></h1>
+    <div id="sync">불러오는 중…</div>
+  </div>
+  <div class="wrap"><nav id="nav">
+    <a href="#home" data-v="home">한눈에</a>
+    <a href="#units" data-v="units">호실</a>
+    <a href="#rent" data-v="rent">월세</a>
+    <a href="#expiry" data-v="expiry">만기</a>
+    <a href="#setup" data-v="setup">설정</a>
+  </nav></div>
+</header>
+
+<style>
+main{padding-block:24px 64px}
+.view{display:none}.view.on{display:block}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));border-top:3px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:28px}
+.fig{padding:14px 14px 16px 0}
+.fig span{display:block;font-size:16px;color:var(--mute)}
+.fig strong{display:block;font-size:clamp(26px,3.6vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.fig small{font-size:15px;color:var(--mute)}
+.fig.hot strong{color:var(--brick)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.card{background:var(--panel);border-radius:14px;padding:18px 18px 8px}
+.card h2{font-size:22px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h2 a{font-size:14px;color:var(--brick);font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row .t{font-weight:700}.row .s{font-size:16px;color:var(--mute)}
+.tag{flex:none;font-size:15px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.tag.red{background:var(--brick);color:#fff}.tag.ok{color:var(--ok)}.tag.warn{color:var(--brick);border:1px solid var(--brick);background:none}
+.empty{padding:14px 0 18px;color:var(--mute)}
+.occ{display:grid;gap:10px;padding-bottom:12px}
+.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink)}
+.bh{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.tools h2{font-size:clamp(24px,3vw,32px);margin-right:auto}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:52px}
+.btn{min-height:52px;padding:0 20px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn.red{background:var(--brick);border-color:var(--brick);color:#fff}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden}
+th{font-size:16px;color:var(--mute);font-weight:500;text-align:left;padding:12px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.vac td{color:var(--mute)}
+tbody tr{cursor:pointer}tbody tr:hover td{background:var(--soft)}
+.chk{width:52px;height:52px;border-radius:10px;border:2px solid var(--line);background:none;font-weight:800;font-size:18px}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.month{display:flex;align-items:center;gap:6px}.month b{font-size:20px;min-width:7.5em;text-align:center}
+.note{font-size:16px;color:var(--mute);margin:12px 0 0}
+.grp{font-size:15px;font-weight:800;padding:18px 0 6px}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px;align-items:start}
+.setup .card{padding-bottom:18px}
+.f{display:grid;gap:4px;margin-bottom:12px}.f label{font-size:16px;color:var(--mute)}
+textarea{width:100%;min-height:200px;font-family:"Schibsted Grotesk",monospace;font-size:15px}
+</style>
+<main class="wrap">
+
+  <section class="view" id="v-home">
+    <div class="figs" id="figs"></div>
+    <div class="cols">
+      <div class="card"><h2>곧 만기 <a href="#expiry">전체 보기</a></h2><div id="h-exp"></div></div>
+      <div class="card"><h2><span id="h-rent-t">이번 달 미납</span> <a href="#rent">수납 체크</a></h2><div id="h-rent"></div></div>
+      <div class="card"><h2>건물별 입주</h2><div class="occ" id="h-occ"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-units">
+    <div class="tools">
+      <h2>호실·임차인</h2>
+      <select id="u-b" aria-label="건물"></select>
+      <input id="u-q" type="search" placeholder="호실·이름·연락처 검색" aria-label="검색">
+      <button class="btn" id="u-add">+ 호실 추가</button>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>건물</th><th>호실</th><th>임차인</th><th>연락처</th><th>보증금</th><th>월세</th><th>관리비</th><th>납부일</th><th>만기</th></tr></thead><tbody id="u-list"></tbody></table></div>
+    <p class="note">행을 누르면 수정할 수 있습니다. 금액은 만원 단위입니다.</p>
+  </section>
+
+  <section class="view" id="v-rent">
+    <div class="tools">
+      <h2>월세 수납</h2>
+      <div class="month"><button class="btn ghost" id="m-prev" aria-label="이전 달">‹</button><b id="m-lbl"></b><button class="btn ghost" id="m-next" aria-label="다음 달">›</button></div>
+      <select id="r-b" aria-label="건물"></select>
+    </div>
+    <div class="figs" id="r-figs"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>입금</th><th>건물</th><th>호실</th><th>임차인</th><th>월세+관리비</th><th>납부일</th><th>상태</th><th>문자</th></tr></thead><tbody id="r-list"></tbody></table></div>
+    <p class="note">✓ 버튼으로 입금 여부를 체크합니다. 납부일이 지났는데 체크가 없으면 연체로 표시되고, ‘미납 문자’로 임차인에게 보낼 문자를 바로 만들 수 있습니다. 납부일 전에는 ‘안내 문자’(고지)를 보낼 수 있어요.</p>
+  </section>
+
+  <section class="view" id="v-expiry">
+    <div class="tools"><h2>계약 만기</h2><select id="e-b" aria-label="건물"></select></div>
+    <div id="e-list"></div>
+    <p class="note">갱신 통지 기간: 주택은 만기 6개월~2개월 전, 상가는 6개월~1개월 전(주택임대차보호법·상가건물임대차보호법 기준). 이 기간에 갱신 거절이나 조건 변경을 알리지 않으면 묵시적 갱신이 될 수 있습니다.</p>
+  </section>
+
+  <section class="view" id="v-setup">
+    <div class="setup">
+      <div class="card">
+        <h2>건물</h2>
+        <div id="b-list"></div>
+        <div class="f" style="margin-top:14px"><label for="b-name">건물 이름</label><input id="b-name" placeholder="예: 응암동 다가구"></div>
+        <div class="f"><label for="b-type">유형</label><select id="b-type"><option>다가구</option><option>다세대·빌라</option><option>고시원</option><option>상가</option><option>오피스텔</option><option>아파트</option><option>기타</option></select></div>
+        <div class="f"><label for="b-addr">주소 (선택)</label><input id="b-addr"></div>
+        <button class="btn" id="b-save">건물 추가</button>
+      </div>
+      <div class="card">
+        <h2>엑셀에서 붙여넣기</h2>
+        <p class="note" style="margin:0 0 10px">엑셀·구글시트에서 <b>호실 / 계약일 / 만기일</b>(뒤에 임차인, 보증금, 월세를 이어 붙여도 됨) 열을 복사해 붙여넣으세요. 아래 예시를 지우고 붙여넣으세요.</p>
+        <div class="f"><label for="i-b">넣을 건물</label><select id="i-b"></select></div>
+        <div class="f" id="i-new-f"><label for="i-new">새 건물 이름</label><input id="i-new" value="우리 건물"></div>
+        <textarea id="i-txt" aria-label="붙여넣을 표">201호	2025-03-01	2027-02-28	홍길동	3000	50
+202호	2026-01-15	2028-01-14</textarea>
+        <div class="tools" style="margin:12px 0 0"><button class="btn" id="i-go">가져오기</button><span id="i-msg" class="note" style="margin:0"></span></div>
+      </div>
+      <div class="card">
+        <h2>문자 서명</h2>
+        <div class="f"><label for="s-sign">문자 끝에 붙일 이름</label><input id="s-sign" placeholder="예: 임대인 홍길동"></div>
+        <div class="f"><label for="s-acct">입금 안내 문구 (선택)</label><input id="s-acct" placeholder="예: OO은행 계좌로 입금 부탁드립니다"></div>
+        <p class="note" style="margin:0">이 브라우저에 기억됩니다.</p>
+      </div>
+      <div class="card">
+        <h2>백업·옮기기</h2>
+        <p class="note" style="margin:0 0 12px">데이터는 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 저장해 두세요.</p>
+        <div class="tools" style="margin:0 0 12px"><button class="btn" id="k-save">백업 파일 저장</button><button class="btn ghost" id="k-load">백업 불러오기</button><input type="file" id="k-file" accept=".json,application/json" hidden></div>
+        <button class="btn ghost" id="x-copy">엑셀용 표 복사</button> <span id="x-msg" class="note"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(20,18,16,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:9}
+#ov.on{display:flex}
+#dlg{background:var(--panel);border-radius:16px;padding:22px;width:min(640px,100%)}
+#dlg h2{font-size:24px;margin-bottom:16px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 14px}
+.g2 .w{grid-column:1/-1}
+.g2 input,.g2 select,.g2 textarea{width:100%}
+#d-memo{min-height:80px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.acts .sp{margin-right:auto}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px}.ck input{width:22px;height:22px;min-height:0}
+.btn.sm{min-height:46px;padding:0 14px;font-size:16px;white-space:nowrap}
+#mov{position:fixed;inset:0;background:rgba(20,18,16,.55);display:none;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto;z-index:9}
+#mov.on{display:flex}
+#mbox{background:var(--panel);border-radius:16px;padding:22px;width:min(560px,100%)}
+#mbox h2{font-size:22px;margin-bottom:6px}
+#m-txt{min-height:180px;font-family:inherit;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:10}
+#toast.on{display:flex}#toast button{background:none;border:0;color:var(--brick);font-weight:800;min-height:36px}
+</style>
+<div id="ov"><form id="dlg">
+  <h2 id="d-title">호실</h2>
+  <div class="g2">
+    <div class="f"><label for="d-bid">건물</label><select id="d-bid"></select></div>
+    <div class="f"><label for="d-room">호실</label><input id="d-room" required placeholder="예: 201호"></div>
+    <div class="f w ck"><input type="checkbox" id="d-vac"><label for="d-vac">공실</label></div>
+    <div class="f"><label for="d-tenant">임차인</label><input id="d-tenant"></div>
+    <div class="f"><label for="d-phone">연락처</label><input id="d-phone" inputmode="tel"></div>
+    <div class="f"><label for="d-dep">보증금 (만원)</label><input id="d-dep" inputmode="numeric"></div>
+    <div class="f"><label for="d-rent">월세 (만원)</label><input id="d-rent" inputmode="numeric"></div>
+    <div class="f"><label for="d-fee">관리비 (만원)</label><input id="d-fee" inputmode="numeric"></div>
+    <div class="f"><label for="d-day">월세 납부일 (매월 며칠)</label><input id="d-day" inputmode="numeric" placeholder="예: 25"></div>
+    <div class="f"><label for="d-start">계약 시작일</label><input id="d-start" type="date"></div>
+    <div class="f"><label for="d-end">계약 만기일</label><input id="d-end" type="date"></div>
+    <div class="f w"><label for="d-memo">메모 (특약, 수리 이력 등)</label><textarea id="d-memo"></textarea></div>
+  </div>
+  <div class="acts">
+    <button type="button" class="btn ghost sp" id="d-del">삭제</button>
+    <button type="button" class="btn ghost" id="d-renew">+2년 갱신</button>
+    <button type="button" class="btn ghost" id="d-cancel">닫기</button>
+    <button type="submit" class="btn">저장</button>
+  </div>
+</form></div>
+<div id="mov"><div id="mbox">
+  <h2 id="m-title">문자 보내기</h2>
+  <div class="note" style="margin:0" id="m-to"></div>
+  <textarea id="m-txt" aria-label="문자 내용"></textarea>
+  <div class="acts">
+    <button type="button" class="btn ghost sp" id="m-close">닫기</button>
+    <button type="button" class="btn ghost" id="m-copy">내용 복사</button>
+    <a class="btn" id="m-sms" style="display:inline-flex;align-items:center;text-decoration:none">문자 앱으로 열기</a>
+  </div>
+  <p class="note">‘문자 앱으로 열기’를 누르면 문자 앱에 번호와 내용이 채워집니다. 실제 발송은 문자 앱에서 확인 후 직접 눌러 주세요. 열리지 않으면 내용을 복사해 붙여넣으세요.</p>
+</div></div>
+<div id="toast"><span id="t-msg"></span><button id="t-undo" type="button">되돌리기</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={b:{},u:{},p:{}};
+const ALERT=90; /* 만기 알림: 3개월 전부터 */
+let store=null,loaded=false,month=null;
+
+/* ---- dates ---- */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const dd=s=>{const d=parse(s);return d?Math.round((d-today())/864e5):null};
+const addM=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
+const ym=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}`;
+month=new Date();month.setDate(1);month.setHours(0,0,0,0);
+
+/* ---- money (만원) ---- */
+const num=v=>{const n=parseFloat(String(v??'').replace(/[^\d.]/g,''));return isNaN(n)?0:n};
+const won=m=>{m=Math.round(m);if(!m)return '-';const e=Math.floor(m/10000),r=m%10000;return e?`${e}억${r?' '+r.toLocaleString()+'만':''}`:`${m.toLocaleString()}만`};
+
+/* ---- storage ---- */
+const LK='rent-ledger-v1';
+const col={b:'buildings',u:'units',p:'pays'};
+function local(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');for(const k in col)S[k]=j[k]||{}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}}
+async function put(k,o){S[k][o.id]=o;render();if(store)try{await store.doc(store.path(k)+'/'+o.id).set(o)}catch(e){flash('저장 실패: 다시 시도해 주세요')}else saveLocal()}
+async function del(k,id){delete S[k][id];render();if(store)try{await store.doc(store.path(k)+'/'+id).delete()}catch(e){flash('삭제 실패')}else saveLocal()}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+async function boot(){
+  const tm=setTimeout(()=>{if(!loaded){$('sync').textContent='연결이 늦어지고 있어요. 잠시 후 새로고침해 보세요.'}},10000);
+  try{
+    const db=await window.claude?.use?.('db');
+    if(db){
+      const base='';
+      store={doc:p=>db.doc(p),path:k=>base+col[k]};
+      let got=0;
+      for(const k in col){
+        db.collection(base+col[k]).onSnapshot(snap=>{
+          const m={};for(const d of snap.docs){const v=d.data();m[v.id||d.id]={...v,id:v.id||d.id}}
+          S[k]=m;
+          if(!snap.metadata?.fromCache&&++got>=3&&!loaded){loaded=true;clearTimeout(tm)}
+          if(got>=3){loaded=true;clearTimeout(tm)}
+          $('sync').textContent='내 계정에 저장됨 · 다른 기기에서도 열림';render();
+        },()=>{$('sync').textContent='불러오기 실패. 새로고침해 주세요.'});
+      }
+      return;
+    }
+  }catch(e){}
+  clearTimeout(tm);local();loaded=true;$('sync').textContent='이 휴대폰에 저장됩니다 · 가끔 백업해 주세요';render();
+}
+
+/* ---- helpers ---- */
+const bl=()=>Object.values(S.b).sort((a,c)=>a.name.localeCompare(c.name,'ko'));
+const bn=id=>S.b[id]?.name||'(건물 없음)';
+const isShop=u=>S.b[u.bid]?.type==='상가';
+const rc=(a,c)=>bn(a.bid).localeCompare(bn(c.bid),'ko')||a.room.localeCompare(c.room,'ko',{numeric:true});
+const units=f=>Object.values(S.u).filter(u=>!f||u.bid===f).sort(rc);
+function fillSel(el,all){const v=el.value;el.innerHTML=(all?'<option value="">전체 건물</option>':'')+bl().map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');if([...el.options].some(o=>o.value===v))el.value=v}
+function expTag(u){
+  const d=dd(u.end);if(d==null)return '';
+  if(d<0)return `<span class="tag red">만기 ${-d}일 지남</span>`;
+  const e=parse(u.end),w1=addM(e,-6),w2=addM(e,isShop(u)?-1:-2),t=today();
+  if(d<=ALERT)return `<span class="tag red">D-${d} · 만기 알림</span>`;
+  if(t>=w1&&t<=w2)return `<span class="tag warn">D-${d} · 갱신 통지 기간</span>`;
+  return `<span class="tag">D-${d}</span>`;
+}
+function payState(u,mo){
+  const p=S.p[`${u.id}_${ym(mo)}`];if(p)return ['ok','입금 완료'];
+  const due=new Date(mo.getFullYear(),mo.getMonth(),Math.min(num(u.day)||1,28));
+  const late=today()>due;
+  return late?['red',`연체 ${Math.round((today()-due)/864e5)}일`]:['','예정'];
+}
+
+/* ---- render ---- */
+function render(){
+  for(const id of['u-b','r-b','e-b'])fillSel($(id),true);
+  fillSel($('d-bid'));fillSel($('i-b'));
+  $('i-b').insertAdjacentHTML('beforeend','<option value="__new">+ 새 건물 만들기</option>');
+  if(!bl().length)$('i-b').value='__new';
+  $('i-new-f').style.display=$('i-b').value==='__new'?'':'none';
+  if(!loaded)return;
+  home();unitsV();rentV();expV();setupV();
+}
+function home(){
+  const all=units(),occ=all.filter(u=>!u.vac),m=new Date();m.setDate(1);m.setHours(0,0,0,0);
+  const due=occ.reduce((s,u)=>s+num(u.rent)+num(u.fee),0);
+  const paidU=occ.filter(u=>S.p[`${u.id}_${ym(m)}`]);
+  const paid=paidU.reduce((s,u)=>s+num(u.rent)+num(u.fee),0);
+  const late=occ.filter(u=>num(u.rent)+num(u.fee)>0&&payState(u,m)[0]==='red');
+  const soon=occ.filter(u=>{const d=dd(u.end);return d!=null&&d<=180}).sort((a,c)=>dd(a.end)-dd(c.end));
+  const dep=occ.reduce((s,u)=>s+num(u.deposit),0);
+  $('figs').innerHTML=[
+    ['전체 호실',`${all.length}`,`입주 ${occ.length} · 공실 ${all.length-occ.length}`],
+    ['이번 달 월세+관리비',won(due),`입금 ${won(paid)}`],
+    ['연체',`${late.length}건`,late.length?won(late.reduce((s,u)=>s+num(u.rent)+num(u.fee),0)):'없음',late.length],
+    ['3개월 안에 만기',`${soon.filter(u=>dd(u.end)<=ALERT).length}건`,soon.filter(u=>dd(u.end)<0).length?`${soon.filter(u=>dd(u.end)<0).length}건은 이미 지남`:'',soon.some(u=>dd(u.end)<=ALERT)]
+  ].map(([a,b,c,h])=>`<div class="fig${h?' hot':''}"><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+  $('h-exp').innerHTML=soon.slice(0,8).map(u=>`<div class="row" data-u="${esc(u.id)}"><div><div class="t">${esc(bn(u.bid))} ${esc(u.room)}</div><div class="s">${esc(u.tenant||'임차인 미입력')} · ${esc(u.end)}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${expTag(u)}${dd(u.end)<=ALERT?`<button class="btn ghost sm" data-msg="exp" data-mu="${esc(u.id)}">문자</button>`:''}</div></div>`).join('')||'<div class="empty">6개월 안에 만기되는 계약이 없습니다.</div>';
+  $('h-rent').innerHTML=late.map(u=>`<div class="row" data-u="${esc(u.id)}"><div><div class="t">${esc(bn(u.bid))} ${esc(u.room)}</div><div class="s">${esc(u.tenant||'')} · ${won(num(u.rent)+num(u.fee))}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="tag red">${esc(payState(u,m)[1])}</span><button class="btn red sm" data-msg="late" data-mu="${esc(u.id)}">미납 문자</button></div></div>`).join('')||`<div class="empty">${occ.some(u=>num(u.rent))?'연체 중인 호실이 없습니다.':'호실에 월세와 납부일을 넣으면 연체를 알려드려요.'}</div>`;
+  $('h-occ').innerHTML=bl().map(b=>{const us=units(b.id),o=us.filter(u=>!u.vac).length,p=us.length?Math.round(o/us.length*100):0;return `<div><div class="bh"><b>${esc(b.name)} <small style="color:var(--mute);font-weight:400">${esc(b.type)}</small></b><span>${o}/${us.length}호 입주</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')||'<div class="empty">건물을 먼저 추가하세요. <a href="#setup">설정</a></div>';
+}
+function unitsV(){
+  const q=$('u-q').value.trim().toLowerCase();
+  const l=units($('u-b').value).filter(u=>!q||[u.room,u.tenant,u.phone,u.memo,bn(u.bid)].join(' ').toLowerCase().includes(q));
+  $('u-list').innerHTML=l.map(u=>`<tr data-u="${esc(u.id)}" class="${u.vac?'vac':''}"><td>${esc(bn(u.bid))}</td><td><b>${esc(u.room)}</b></td><td>${u.vac?'공실':esc(u.tenant)}</td><td>${esc(u.phone)}</td><td class="n">${won(num(u.deposit))}</td><td class="n">${won(num(u.rent))}</td><td class="n">${won(num(u.fee))}</td><td class="n">${u.day?esc(u.day)+'일':''}</td><td>${esc(u.end)} ${u.vac?'':expTag(u)}</td></tr>`).join('')||`<tr><td colspan="9" class="empty">${Object.keys(S.u).length?'검색 결과가 없습니다.':'아직 호실이 없습니다. “+ 호실 추가”나 엑셀 붙여넣기로 시작하세요.'}</td></tr>`;
+}
+function rentV(){
+  $('m-lbl').textContent=`${month.getFullYear()}년 ${month.getMonth()+1}월`;
+  const l=units($('r-b').value).filter(u=>!u.vac);
+  let due=0,pd=0,lc=0;
+  $('r-list').innerHTML=l.map(u=>{const amt=num(u.rent)+num(u.fee),[c,t]=payState(u,month),on=c==='ok';due+=amt;if(on)pd+=amt;if(c==='red')lc++;
+    return `<tr><td><button class="chk${on?' on':''}" data-pay="${esc(u.id)}" aria-label="${esc(u.room)} 입금 체크">${on?'✓':''}</button></td><td>${esc(bn(u.bid))}</td><td><b>${esc(u.room)}</b></td><td>${esc(u.tenant)}</td><td class="n">${won(amt)}</td><td class="n">${u.day?esc(u.day)+'일':''}</td><td><span class="tag ${c}">${esc(t)}</span></td><td>${on?'':`<button class="btn ${c==='red'?'red':'ghost'} sm" data-msg="${c==='red'?'late':'bill'}" data-mu="${esc(u.id)}">${c==='red'?'미납 문자':'안내 문자'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="8"class="empty">입주 중인 호실이 없습니다.</td></tr>';
+  $('r-figs').innerHTML=[['받을 금액',won(due)],['입금',won(pd)],['남은 금액',won(due-pd),due-pd>0],['연체',`${lc}건`,lc]].map(([a,b,h])=>`<div class="fig${h?' hot':''}"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('');
+}
+function expV(){
+  const l=units($('e-b').value).filter(u=>!u.vac&&u.end).sort((a,c)=>dd(a.end)-dd(c.end));
+  const gs=[['만기 지남',u=>dd(u.end)<0],['3개월 이내 · 알림',u=>dd(u.end)>=0&&dd(u.end)<=ALERT],['6개월 이내',u=>dd(u.end)>ALERT&&dd(u.end)<=183],['그 이후',u=>dd(u.end)>183]];
+  $('e-list').innerHTML=gs.map(([t,f])=>{const g=l.filter(f);return g.length?`<div class="grp">${t} · ${g.length}건</div><div class="card" style="padding-block:0 4px">${g.map(u=>{const e=parse(u.end);const w=`${ymd(addM(e,-6))} ~ ${ymd(addM(e,isShop(u)?-1:-2))}`;return `<div class="row" data-u="${esc(u.id)}"><div><div class="t">${esc(bn(u.bid))} ${esc(u.room)} · ${esc(u.tenant||'임차인 미입력')}</div><div class="s">${esc(u.start||'?')} ~ ${esc(u.end)} · 통지 기간 ${w}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${expTag(u)}${dd(u.end)<=ALERT?`<button class="btn ghost sm" data-msg="exp" data-mu="${esc(u.id)}">만기 안내 문자</button>`:''}</div></div>`}).join('')}</div>`:''}).join('')||'<div class="empty">만기일이 입력된 계약이 없습니다.</div>';
+}
+function setupV(){
+  $('b-list').innerHTML=bl().map(b=>`<div class="row"><div><div class="t">${esc(b.name)}</div><div class="s">${esc(b.type)}${b.addr?' · '+esc(b.addr):''} · ${units(b.id).length}호</div></div><button class="btn ghost" data-delb="${esc(b.id)}">삭제</button></div>`).join('')||'<div class="empty">등록된 건물이 없습니다.</div>';
+}
+
+/* ---- routing ---- */
+function route(){const v=(location.hash.slice(1)||'home');const ok=['home','units','rent','expiry','setup'].includes(v)?v:'home';
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));}
+addEventListener('hashchange',route);route();
+
+/* ---- dialog ---- */
+let cur=null;
+const F=['bid','room','tenant','phone','dep','rent','fee','day','start','end','memo'];
+const key={dep:'deposit'};
+function openU(u){
+  cur=u||null;render();
+  $('d-title').textContent=u?`${bn(u.bid)} ${u.room}`:'호실 추가';
+  for(const f of F)$('d-'+f).value=u?(u[key[f]||f]??''):'';
+  if(!u){const fb=$('u-b').value||bl()[0]?.id||'';$('d-bid').value=fb}
+  $('d-vac').checked=!!u?.vac;$('d-del').style.display=u?'':'none';$('d-renew').style.display=u?'':'none';
+  $('ov').classList.add('on');$('d-room').focus();
+}
+const closeD=()=>{$('ov').classList.remove('on');cur=null};
+$('dlg').addEventListener('submit',e=>{e.preventDefault();
+  if(!bl().length){flash('먼저 건물을 추가해 주세요');location.hash='setup';closeD();return}
+  const o={...(cur||{}),id:cur?.id||uid(),vac:$('d-vac').checked};
+  for(const f of F)o[key[f]||f]=$('d-'+f).value.trim();
+  put('u',o);closeD();flash('저장했습니다');});
+$('d-cancel').onclick=closeD;
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeD()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+$('d-renew').onclick=()=>{const e=parse($('d-end').value);if(!e)return;const s=new Date(e);s.setDate(s.getDate()+1);const n=addM(e,24);$('d-start').value=ymd(s);$('d-end').value=ymd(n)};
+$('d-del').onclick=()=>{const u=cur;if(!u)return;closeD();const ps=Object.values(S.p).filter(p=>p.uid===u.id);del('u',u.id);ps.forEach(p=>del('p',p.id));
+  flash(`${u.room} 삭제됨`,()=>{put('u',u);ps.forEach(p=>put('p',p))})};
+
+/* ---- toast ---- */
+let tt;function flash(m,undo){$('t-msg').textContent=m;$('t-undo').style.display=undo?'':'none';$('t-undo').onclick=()=>{undo&&undo();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2200)}
+
+/* ---- events ---- */
+/* ---- 문자 ---- */
+const SK='rent-ledger-sign';
+try{const j=JSON.parse(localStorage.getItem(SK)||'{}');$('s-sign').value=j.sign||'';$('s-acct').value=j.acct||''}catch(e){}
+for(const id of['s-sign','s-acct'])$(id).addEventListener('input',()=>{try{localStorage.setItem(SK,JSON.stringify({sign:$('s-sign').value,acct:$('s-acct').value}))}catch(e){}});
+const wonFull=m=>(Math.round(num(m)*10000)).toLocaleString()+'원';
+function msgText(kind,u){
+  const who=u.tenant?`${u.tenant}님`:'임차인님',where=`${bn(u.bid)} ${u.room}`,sign=$('s-sign').value.trim()||'임대인 드림',acct=$('s-acct').value.trim();
+  const amt=wonFull(num(u.rent)+num(u.fee)),mo=month.getMonth()+1,day=Math.min(num(u.day)||1,28);
+  if(kind==='late')return `[${where}] ${who}, 안녕하세요.\n${mo}월분 임대료 ${amt}(납부일 ${mo}월 ${day}일)이 아직 확인되지 않아 연락드립니다.\n확인 후 입금 부탁드립니다.${acct?'\n'+acct:''}\n이미 입금하셨다면 양해 부탁드립니다.\n- ${sign}`;
+  if(kind==='bill')return `[${where}] ${who}, 안녕하세요.\n${mo}월분 임대료 ${amt}의 납부일은 ${mo}월 ${day}일입니다.${acct?'\n'+acct:''}\n감사합니다.\n- ${sign}`;
+  const e=parse(u.end),lim=ymd(addM(e,isShop(u)?-1:-2));
+  return `[${where}] ${who}, 안녕하세요.\n현재 임대차계약이 ${u.end}에 만료될 예정입니다.\n계약 갱신 여부를 ${dd(lim)>=0?lim+'까지 ':''}알려주시면 감사하겠습니다.\n- ${sign}`;
+}
+let mu=null;
+function openMsg(kind,u){
+  mu=u;$('m-title').textContent={late:'미납 문자',bill:'월세 안내 문자',exp:'만기 안내 문자'}[kind];
+  $('m-to').textContent=u.phone?`받는 사람: ${u.tenant||''} ${u.phone}`:'연락처가 없습니다. 호실 정보에서 연락처를 먼저 넣어 주세요.';
+  $('m-txt').value=msgText(kind,u);setSms();$('mov').classList.add('on');
+}
+function setSms(){const p=(mu?.phone||'').replace(/[^\d+]/g,'');$('m-sms').href=`sms:${p}?&body=${encodeURIComponent($('m-txt').value)}`;$('m-sms').style.display=p?'':'none'}
+$('m-txt').addEventListener('input',setSms);
+$('m-close').onclick=()=>$('mov').classList.remove('on');
+$('mov').addEventListener('click',e=>{if(e.target.id==='mov')$('mov').classList.remove('on')});
+$('m-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('m-txt').value);flash('문자 내용을 복사했습니다')}catch(e){flash('복사가 막혀 있어요. 내용을 길게 눌러 복사하세요')}};
+
+document.addEventListener('click',e=>{
+  const mb=e.target.closest('[data-msg]');
+  if(mb){e.stopPropagation();const u=S.u[mb.dataset.mu];if(u)openMsg(mb.dataset.msg,u);return}
+  const pay=e.target.closest('[data-pay]');
+  if(pay){const u=S.u[pay.dataset.pay],id=`${u.id}_${ym(month)}`;S.p[id]?del('p',id):put('p',{id,uid:u.id,ym:ym(month),amt:num(u.rent)+num(u.fee),at:ymd(new Date())});return}
+  const db=e.target.closest('[data-delb]');
+  if(db){const b=S.b[db.dataset.delb];if(units(b.id).length){flash('호실이 남아 있는 건물은 삭제할 수 없어요');return}del('b',b.id);flash(`${b.name} 삭제됨`,()=>put('b',b));return}
+  const r=e.target.closest('[data-u]');if(r&&S.u[r.dataset.u])openU(S.u[r.dataset.u]);
+});
+$('u-add').onclick=()=>openU();
+for(const id of['u-b','u-q','r-b','e-b'])$(id).addEventListener('input',render);
+$('m-prev').onclick=()=>{month.setMonth(month.getMonth()-1);rentV()};
+$('m-next').onclick=()=>{month.setMonth(month.getMonth()+1);rentV()};
+$('i-b').addEventListener('change',()=>{$('i-new-f').style.display=$('i-b').value==='__new'?'':'none'});
+$('b-save').onclick=()=>{const n=$('b-name').value.trim();if(!n){$('b-name').focus();return}
+  put('b',{id:uid(),name:n,type:$('b-type').value,addr:$('b-addr').value.trim()});$('b-name').value='';$('b-addr').value='';flash('건물을 추가했습니다')};
+
+$('i-go').onclick=()=>{
+  if(!loaded)return;
+  let bid=$('i-b').value;
+  if(bid==='__new'||!bid){const n=$('i-new').value.trim()||'우리 건물';bid=uid();put('b',{id:bid,name:n,type:'다가구',addr:''})}
+  const nd=s=>{const m=/(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/.exec(s);return m?`${m[1]}-${pad(m[2])}-${pad(m[3])}`:null};
+  const ex={};for(const u of units(bid))ex[u.room]=u;
+  let add=0,upd=0;
+  for(const line of $('i-txt').value.split(/\r?\n/)){
+    const c=line.split(/\t|\s{2,}|,/).map(s=>s.trim()).filter(Boolean);if(!c.length)continue;
+    const room=c[0];if(/호실|room/i.test(room))continue;
+    const ds=c.map(nd).filter(Boolean),rest=c.slice(1).filter(x=>!nd(x));
+    const nums=rest.filter(x=>/^[\d,.]+$/.test(x)),name=rest.find(x=>!/^[\d,.]+$/.test(x));
+    const o={...(ex[room]||{id:uid(),bid,room,vac:false})};
+    if(ds.length>1){o.start=ds[0];o.end=ds[1]}else if(ds.length)o.end=ds[0];
+    if(name)o.tenant=name;if(nums[0])o.deposit=String(num(nums[0]));if(nums[1])o.rent=String(num(nums[1]));
+    ex[room]?upd++:add++;put('u',o);
+  }
+  $('i-msg').textContent=`${add}개 추가, ${upd}개 갱신했습니다.`;
+};
+$('x-copy').onclick=async()=>{
+  const h=['건물','호실','공실','임차인','연락처','보증금(만원)','월세(만원)','관리비(만원)','납부일','계약시작','계약만기','메모'];
+  const t=[h,...units().map(u=>[bn(u.bid),u.room,u.vac?'공실':'',u.tenant,u.phone,u.deposit,u.rent,u.fee,u.day,u.start,u.end,(u.memo||'').replace(/\s+/g,' ')])].map(r=>r.map(x=>x??'').join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('x-msg').textContent='복사했습니다'}catch(e){$('x-msg').textContent='복사가 막혀 있어요'}
+};
+
+$('k-save').onclick=()=>{const b=new Blob([JSON.stringify({v:1,...S})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`임대장부_백업_${ymd(new Date())}.json`;document.body.append(a);a.click();a.remove();flash('백업 파일을 저장했습니다')};
+$('k-load').onclick=()=>$('k-file').click();
+$('k-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.u||!j.b)throw 0;const old=JSON.parse(JSON.stringify(S));for(const k in col)S[k]=j[k]||{};saveLocal();render();flash('백업을 불러왔습니다',()=>{for(const k in col)S[k]=old[k];saveLocal();render()})}catch(x){flash('백업 파일이 아닙니다')}e.target.value=''};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();boot();
+}
+</script>
+</body>
+</html>
