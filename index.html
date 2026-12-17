@@ -146,7 +146,7 @@ textarea{width:100%;min-height:200px;font-family:"Schibsted Grotesk",monospace;f
         <div class="f" style="margin-top:14px"><label for="b-name">건물 이름</label><input id="b-name" placeholder="예: 응암동 다가구"></div>
         <div class="f"><label for="b-type">유형</label><select id="b-type"><option>다가구</option><option>다세대·빌라</option><option>고시원</option><option>상가</option><option>오피스텔</option><option>아파트</option><option>기타</option></select></div>
         <div class="f"><label for="b-addr">주소 (선택)</label><input id="b-addr"></div>
-        <button class="btn" id="b-save">건물 추가</button>
+        <div class="tools" style="margin:0"><button class="btn" id="b-save">건물 추가</button><button class="btn ghost" id="b-cancel" style="display:none">취소</button></div>
       </div>
       <div class="card">
         <h2>엑셀에서 붙여넣기</h2>
@@ -353,7 +353,7 @@ function expV(){
   $('e-list').innerHTML=gs.map(([t,f])=>{const g=l.filter(f);return g.length?`<div class="grp">${t} · ${g.length}건</div><div class="card" style="padding-block:0 4px">${g.map(u=>{const e=parse(u.end);const w=`${ymd(addM(e,-6))} ~ ${ymd(addM(e,isShop(u)?-1:-2))}`;return `<div class="row" data-u="${esc(u.id)}"><div><div class="t">${esc(bn(u.bid))} ${esc(u.room)} · ${esc(u.tenant||'임차인 미입력')}</div><div class="s">${esc(u.start||'?')} ~ ${esc(u.end)} · 통지 기간 ${w}</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${expTag(u)}${dd(u.end)<=ALERT?`<button class="btn ghost sm" data-msg="exp" data-mu="${esc(u.id)}">만기 안내 문자</button>`:''}</div></div>`}).join('')}</div>`:''}).join('')||'<div class="empty">만기일이 입력된 계약이 없습니다.</div>';
 }
 function setupV(){
-  $('b-list').innerHTML=bl().map(b=>`<div class="row"><div><div class="t">${esc(b.name)}</div><div class="s">${esc(b.type)}${b.addr?' · '+esc(b.addr):''} · ${units(b.id).length}호</div></div><button class="btn ghost" data-delb="${esc(b.id)}">삭제</button></div>`).join('')||'<div class="empty">등록된 건물이 없습니다.</div>';
+  $('b-list').innerHTML=bl().map(b=>`<div class="row"><div><div class="t">${esc(b.name)}</div><div class="s">${esc(b.type)}${b.addr?' · '+esc(b.addr):''} · ${units(b.id).length}호</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost sm" data-editb="${esc(b.id)}">수정</button><button class="btn ghost sm" data-delb="${esc(b.id)}">삭제</button></div></div>`).join('')||'<div class="empty">등록된 건물이 없습니다.</div>';
 }
 
 /* ---- routing ---- */
@@ -422,6 +422,8 @@ document.addEventListener('click',e=>{
   if(mb){e.stopPropagation();const u=S.u[mb.dataset.mu];if(u)openMsg(mb.dataset.msg,u);return}
   const pay=e.target.closest('[data-pay]');
   if(pay){const u=S.u[pay.dataset.pay],id=`${u.id}_${ym(month)}`;S.p[id]?del('p',id):put('p',{id,uid:u.id,ym:ym(month),amt:num(u.rent)+num(u.fee),at:ymd(new Date())});return}
+  const eb=e.target.closest('[data-editb]');
+  if(eb){const b=S.b[eb.dataset.editb];if(!b)return;editB=b.id;$('b-name').value=b.name;$('b-type').value=b.type;$('b-addr').value=b.addr||'';$('b-save').textContent='이름·정보 저장';$('b-cancel').style.display='';$('b-name').focus();$('b-name').scrollIntoView({block:'center'});return}
   const db=e.target.closest('[data-delb]');
   if(db){const b=S.b[db.dataset.delb];if(units(b.id).length){flash('호실이 남아 있는 건물은 삭제할 수 없어요');return}del('b',b.id);flash(`${b.name} 삭제됨`,()=>put('b',b));return}
   const r=e.target.closest('[data-u]');if(r&&S.u[r.dataset.u])openU(S.u[r.dataset.u]);
@@ -431,8 +433,13 @@ for(const id of['u-b','u-q','r-b','e-b'])$(id).addEventListener('input',render);
 $('m-prev').onclick=()=>{month.setMonth(month.getMonth()-1);rentV()};
 $('m-next').onclick=()=>{month.setMonth(month.getMonth()+1);rentV()};
 $('i-b').addEventListener('change',()=>{$('i-new-f').style.display=$('i-b').value==='__new'?'':'none'});
+let editB=null;
+const bReset=()=>{editB=null;$('b-name').value='';$('b-addr').value='';$('b-type').selectedIndex=0;$('b-save').textContent='건물 추가';$('b-cancel').style.display='none'};
+$('b-cancel').onclick=bReset;
 $('b-save').onclick=()=>{const n=$('b-name').value.trim();if(!n){$('b-name').focus();return}
-  put('b',{id:uid(),name:n,type:$('b-type').value,addr:$('b-addr').value.trim()});$('b-name').value='';$('b-addr').value='';flash('건물을 추가했습니다')};
+  if(editB&&S.b[editB]){put('b',{...S.b[editB],name:n,type:$('b-type').value,addr:$('b-addr').value.trim()});flash('건물 정보를 바꿨습니다')}
+  else{put('b',{id:uid(),name:n,type:$('b-type').value,addr:$('b-addr').value.trim()});flash('건물을 추가했습니다')}
+  bReset()};
 
 $('i-go').onclick=()=>{
   if(!loaded)return;
