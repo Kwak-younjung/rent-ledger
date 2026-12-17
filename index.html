@@ -166,7 +166,11 @@ textarea{width:100%;min-height:200px;font-family:"Schibsted Grotesk",monospace;f
       <div class="card">
         <h2>백업·옮기기</h2>
         <p class="note" style="margin:0 0 12px">데이터는 이 휴대폰에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 저장해 두세요.</p>
-        <div class="tools" style="margin:0 0 12px"><button class="btn" id="k-save">백업 파일 저장</button><button class="btn ghost" id="k-load">백업 불러오기</button><input type="file" id="k-file" accept=".json,application/json" hidden></div>
+        <div class="tools" style="margin:0 0 8px"><button class="btn" id="k-save">백업 파일 저장</button><button class="btn" id="k-add">추가로 불러오기</button></div>
+        <p class="note" style="margin:0 0 12px"><b>추가로 불러오기</b>: 지금 내용은 그대로 두고 파일 속 건물·호실을 더합니다. 같은 건물의 같은 호실은 새 내용으로 고칩니다.</p>
+        <div class="tools" style="margin:0 0 8px"><button class="btn ghost" id="k-load">백업으로 전체 복원</button></div>
+        <p class="note" style="margin:0 0 12px"><b>전체 복원</b>: 지금 내용을 모두 지우고 파일 내용으로 바꿉니다. 휴대폰을 바꿨을 때만 쓰세요.</p>
+        <input type="file" id="k-file" accept=".json,application/json" hidden><input type="file" id="k-file2" accept=".json,application/json" hidden>
         <button class="btn ghost" id="x-copy">엑셀용 표 복사</button> <span id="x-msg" class="note"></span>
       </div>
     </div>
@@ -468,7 +472,22 @@ $('x-copy').onclick=async()=>{
 
 $('k-save').onclick=()=>{const b=new Blob([JSON.stringify({v:1,...S})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`임대장부_백업_${ymd(new Date())}.json`;document.body.append(a);a.click();a.remove();flash('백업 파일을 저장했습니다')};
 $('k-load').onclick=()=>$('k-file').click();
-$('k-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.u||!j.b)throw 0;const old=JSON.parse(JSON.stringify(S));for(const k in col)S[k]=j[k]||{};saveLocal();render();flash('백업을 불러왔습니다',()=>{for(const k in col)S[k]=old[k];saveLocal();render()})}catch(x){flash('백업 파일이 아닙니다')}e.target.value=''};
+$('k-add').onclick=()=>$('k-file2').click();
+$('k-file2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let j;try{j=JSON.parse(await f.text());if(!j.u||!j.b)throw 0}catch(x){flash('불러올 수 있는 파일이 아닙니다');return}
+  const old=JSON.parse(JSON.stringify(S)),bmap={},umap={};let nb=0,nu=0,eu=0;
+  for(const b of Object.values(j.b)){if(!b||!b.name)continue;
+    const same=Object.values(S.b).find(x=>x.name.trim()===String(b.name).trim());
+    if(same){bmap[b.id]=same.id;if(!same.addr&&b.addr)S.b[same.id]={...same,addr:b.addr}}
+    else{const id=S.b[b.id]?uid():b.id;S.b[id]={...b,id};bmap[b.id]=id;nb++}}
+  for(const u of Object.values(j.u)){if(!u||!u.room)continue;const bid=bmap[u.bid];if(!bid)continue;
+    const same=Object.values(S.u).find(x=>x.bid===bid&&x.room.trim()===String(u.room).trim());
+    if(same){const m={...same};for(const k in u)if(!['id','bid'].includes(k)&&u[k]!==''&&u[k]!=null)m[k]=u[k];S.u[same.id]=m;umap[u.id]=same.id;eu++}
+    else{const id=S.u[u.id]?uid():u.id;S.u[id]={...u,id,bid};umap[u.id]=id;nu++}}
+  for(const p of Object.values(j.p||{})){const id2=umap[p.uid];if(!id2)continue;const id=`${id2}_${p.ym}`;if(!S.p[id])S.p[id]={...p,id,uid:id2}}
+  saveLocal();render();
+  flash(`건물 ${nb}개 · 호실 ${nu}개 추가, ${eu}개 수정`,()=>{for(const k in col)S[k]=old[k];saveLocal();render()})};
+$('k-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.u||!j.b)throw 0;const old=JSON.parse(JSON.stringify(S));for(const k in col)S[k]=j[k]||{};saveLocal();render();flash('백업으로 전체 복원했습니다',()=>{for(const k in col)S[k]=old[k];saveLocal();render()})}catch(x){flash('백업 파일이 아닙니다')}e.target.value=''};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();boot();
 }
