@@ -211,6 +211,7 @@ textarea{width:100%;min-height:200px;font-family:"Schibsted Grotesk",monospace;f
   </div>
   <div class="acts">
     <button type="button" class="btn ghost sp" id="d-del">삭제</button>
+    <button type="button" class="btn ghost" id="d-renew1">+1년 갱신</button>
     <button type="button" class="btn ghost" id="d-renew">+2년 갱신</button>
     <button type="button" class="btn ghost" id="d-cancel">닫기</button>
     <button type="submit" class="btn">저장</button>
@@ -370,7 +371,7 @@ function openU(u){
   $('d-title').textContent=u?`${bn(u.bid)} ${u.room}`:'호실 추가';
   for(const f of F)$('d-'+f).value=u?(u[key[f]||f]??''):'';
   if(!u){const fb=$('u-b').value||bl()[0]?.id||'';$('d-bid').value=fb}
-  $('d-vac').checked=!!u?.vac;$('d-del').style.display=u?'':'none';$('d-renew').style.display=u?'':'none';
+  $('d-vac').checked=!!u?.vac;$('d-del').style.display=u?'':'none';$('d-renew').style.display=$('d-renew1').style.display=u?'':'none';
   $('ov').classList.add('on');$('d-room').focus();
 }
 const closeD=()=>{$('ov').classList.remove('on');cur=null};
@@ -382,7 +383,8 @@ $('dlg').addEventListener('submit',e=>{e.preventDefault();
 $('d-cancel').onclick=closeD;
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeD()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
-$('d-renew').onclick=()=>{const e=parse($('d-end').value);if(!e)return;const s=new Date(e);s.setDate(s.getDate()+1);const n=addM(e,24);$('d-start').value=ymd(s);$('d-end').value=ymd(n)};
+const renew=m=>{const e=parse($('d-end').value);if(!e)return;const s=new Date(e);s.setDate(s.getDate()+1);$('d-start').value=ymd(s);$('d-end').value=ymd(addM(e,m));flash(`만기일을 ${$('d-end').value}로 바꿨어요. 저장을 눌러 주세요`)};
+$('d-renew1').onclick=()=>renew(12);$('d-renew').onclick=()=>renew(24);
 $('d-del').onclick=()=>{const u=cur;if(!u)return;closeD();const ps=Object.values(S.p).filter(p=>p.uid===u.id);del('u',u.id);ps.forEach(p=>del('p',p.id));
   flash(`${u.room} 삭제됨`,()=>{put('u',u);ps.forEach(p=>put('p',p))})};
 
